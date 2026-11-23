@@ -9,6 +9,8 @@
     "typecheck": "tsc --noEmit",
     "check:schema": "tsx --env-file=.env src/scripts/checkSchema.ts",
     "seed:test-accounts": "tsx --env-file=.env src/scripts/seedTestAccounts.ts",
+    "demo:seed": "tsx --env-file=.env src/scripts/seedDemo.ts",
+    "demo:cleanup": "tsx --env-file=.env src/scripts/cleanupDemo.ts",
     "emails:apply": "tsx --env-file=.env src/scripts/applyEmailTemplates.ts",
     "test": "vitest run",
     "test:watch": "vitest"

@@ -1,0 +1,8 @@
+node_modules
+dist
+logs
+coverage
+.env
+.env.*
+n8n
+**/*.test.ts

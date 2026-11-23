@@ -1,0 +1,16 @@
+# Caddy obtiene y renueva solo los certificados HTTPS (Let's Encrypt).
+{
+	email {$ACME_EMAIL}
+}
+
+# La app
+{$WEB_HOST} {
+	encode zstd gzip
+	reverse_proxy frontend:3000
+}
+
+# Editor de n8n (tiene su propio inicio de sesión) y sus webhooks
+{$N8N_HOST} {
+	encode zstd gzip
+	reverse_proxy n8n:5678
+}

@@ -79,6 +79,29 @@ export const sessionTitleFrom = (cargo: string, location?: string) => {
 /** `position` viene de scraping (no confiable): sin saltos de línea y acotado antes de ir al prompt. */
 const promptSafe = (s: string | null, max = 120) => (s ?? '').replace(/[\r\n]+/g, ' ').slice(0, max);
 
+const normalizeName = (s: string) =>
+  s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/**
+ * Devuelve una función que traduce lo que el modelo puso en "id" al id real del candidato.
+ * Si el valor ya es un id del grupo se deja igual; si es el nombre (único en el grupo) se usa su id.
+ */
+export function candidateIdResolver(pool: Pick<PoolCandidate, 'id' | 'full_name'>[]): (raw: string) => string {
+  const ids = new Set(pool.map((c) => c.id));
+  const byName = new Map<string, string | null>();
+  for (const c of pool) {
+    if (!c.full_name) continue;
+    const key = normalizeName(c.full_name);
+    // Dos candidatos con el mismo nombre: ambiguo, no se resuelve.
+    byName.set(key, byName.has(key) ? null : c.id);
+  }
+  return (raw: string) => {
+    const value = raw.trim();
+    if (ids.has(value)) return value;
+    return byName.get(normalizeName(value)) ?? value;
+  };
+}
+
 const POOL_SIZE = 150;
 const RELEVANT_LIMIT = 100;
 const LEGACY_COLUMNS = 'id, full_name, position, headline, summary, experience_years, expected_salary, location, source, status, profile_url, resume_url';
@@ -340,6 +363,7 @@ Cuando el usuario pida candidatos, responde SOLO con JSON puro sin markdown:
     ...
   ]
 }
+- "id" debe ser EXACTAMENTE el valor del campo "id" del candidato en la base (un UUID), nunca su nombre.
 - Máximo 10 candidatos. results vacío si no hay coincidencias de cargo o skills.
 - El criterio principal (cargo o skills) SÍ excluye. Experiencia, salario y ubicación NUNCA excluyen a un candidato por tener el dato vacío: inclúyelo igualmente.
 - "fit": "full" si cumple todo lo pedido con datos presentes; "partial" si faltan datos o no cumple algún criterio secundario.
@@ -373,11 +397,14 @@ Cuando el usuario pida candidatos, responde SOLO con JSON puro sin markdown:
 
       responseMessage = parsed.message ?? 'Aquí están los resultados:';
 
+      // A veces el modelo devuelve el nombre del candidato en "id": se resuelve por nombre
+      // para no perder resultados que el mensaje sí anuncia.
+      const resolveId = candidateIdResolver(pool);
       const resultsMap = new Map<string, { reason: string; fit: Fit; roleScore?: number }>();
       if (parsed.results) {
-        for (const r of parsed.results) resultsMap.set(r.id, { reason: r.reason ?? '', fit: r.fit ?? 'full', roleScore: r.score });
+        for (const r of parsed.results) resultsMap.set(resolveId(r.id), { reason: r.reason ?? '', fit: r.fit ?? 'full', roleScore: r.score });
       } else if (parsed.candidate_ids) {
-        for (const id of parsed.candidate_ids) resultsMap.set(id, { reason: '', fit: 'full' });
+        for (const id of parsed.candidate_ids) resultsMap.set(resolveId(id), { reason: '', fit: 'full' });
       }
 
       const matchedRole = parsed.cargo ?? '';

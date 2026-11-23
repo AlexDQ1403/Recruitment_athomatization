@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -72,6 +72,18 @@ export const CandidateApplicationsView = () => {
 
   const recs = useQuery({ queryKey: ['recommendations'], queryFn: () => candidatePortalService.recommendations() });
   const apps = useQuery({ queryKey: ['my-applications'], queryFn: () => candidatePortalService.listApplications() });
+
+  // Enlace de una vacante compartida (/apply/{id} → ?vacante={id}): se abre su ajuste una sola vez
+  const openedFromLink = useRef(false);
+  useEffect(() => {
+    if (openedFromLink.current || !recs.data) return;
+    const id = new URLSearchParams(window.location.search).get('vacante');
+    if (!id) return;
+    openedFromLink.current = true;
+    const v = recs.data.vacancies.find((x) => x.id === id);
+    if (v) setSelected({ vacancy: v, match: v.match, applied: !!v.applied });
+    else toast.error('Esa vacante ya no está disponible.');
+  }, [recs.data, toast]);
 
   const external = useQuery({ queryKey: ['external-applications'], queryFn: () => candidatePortalService.listExternalApplications() });
 

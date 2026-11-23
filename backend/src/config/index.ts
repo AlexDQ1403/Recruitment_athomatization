@@ -8,6 +8,8 @@ const envSchema = z
     CORS_ORIGIN: z.string().default('http://localhost:3002'),
     // Saltos de proxy delante del backend (0 en local; 1 en Render)
     TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+    // true solo si el backend no está expuesto a internet (Docker): usa la IP que reenvía Next
+    CLIENT_IP_HEADER: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
     // Peticiones por IP cada 15 min
     RATE_LIMIT_PER_15MIN: z.coerce.number().int().min(10).default(1000),
     // El chat usa OpenRouter (API compatible con OpenAI)

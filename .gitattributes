@@ -1,0 +1,6 @@
+# Los scripts y archivos que corren en el servidor Linux deben tener fin de línea LF,
+# aunque se editen en Windows (con CRLF, bash y Caddy fallan)
+*.sh text eol=lf
+Caddyfile text eol=lf
+Dockerfile text eol=lf
+docker-compose.yml text eol=lf

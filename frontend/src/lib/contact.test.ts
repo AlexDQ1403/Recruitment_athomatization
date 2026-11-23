@@ -17,6 +17,12 @@ describe('buildContactMessage', () => {
     expect(subject).toBe('Oportunidad laboral: Contadora Pública · Acme SAS');
   });
 
+  it('no duplica el punto cuando el nombre de la empresa ya termina en punto', () => {
+    const { body } = buildContactMessage({ fullName: 'Ana', recruiterName: 'Paola', companyName: 'Grupo Salud S.A.S.' });
+    expect(body).toContain('Soy Paola, de Grupo Salud S.A.S. Vi tu perfil');
+    expect(body).not.toContain('S.A.S..');
+  });
+
   it('sin datos opcionales sigue siendo un mensaje correcto', () => {
     const { subject, body } = buildContactMessage({ fullName: 'Mario' });
     expect(body).toContain('Te escribo del equipo de selección.');

@@ -519,3 +519,46 @@ describe('POST /api/chat', () => {
     expect(mockSearchShortage).not.toHaveBeenCalled();
   });
 });
+
+describe('POST /api/chat — el modelo devuelve el nombre en lugar del id', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+  });
+
+  it('resuelve el candidato por su nombre y no responde vacío', async () => {
+    global.fetch = llmReply({
+      message: 'Encontré a Jorge',
+      cargo: 'contador público',
+      results: [{ id: 'Jorge Iván Salamanca', reason: 'contador en Bogotá', fit: 'full', score: 100 }],
+    });
+    mockTables({
+      ...SESSION,
+      candidates: pool([
+        { id: 'c9', full_name: 'Jorge Iván Salamanca', position: 'Contador público', location: 'Bogotá', source: 'internal', status: 'seguimiento' },
+      ]),
+    });
+    const app = await buildApp();
+
+    const res = await send(app, 'necesito un contador público en Bogotá');
+
+    expect(res.status).toBe(200);
+    expect(res.body.candidates).toHaveLength(1);
+    expect(res.body.candidates[0].id).toBe('c9');
+  });
+});
+
+describe('candidateIdResolver', () => {
+  it('deja los ids, resuelve nombres sin importar tildes y no adivina nombres repetidos', async () => {
+    const { candidateIdResolver } = await import('./chat');
+    const resolve = candidateIdResolver([
+      { id: 'a', full_name: 'Jorge Iván Salamanca' },
+      { id: 'b', full_name: 'Ana Ruiz' },
+      { id: 'c', full_name: 'Ana Ruiz' },
+    ]);
+    expect(resolve('a')).toBe('a');
+    expect(resolve('jorge ivan  salamanca')).toBe('a');
+    expect(resolve('Ana Ruiz')).toBe('Ana Ruiz');
+    expect(resolve('Desconocido')).toBe('Desconocido');
+  });
+});

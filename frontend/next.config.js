@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Imagen de Docker: servidor mínimo (frontend/Dockerfile). En local y Render, el modo normal
+  output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
   // gzip de las respuestas (activo por defecto; explícito para que no se pierda)
   compress: true,
   async headers() {

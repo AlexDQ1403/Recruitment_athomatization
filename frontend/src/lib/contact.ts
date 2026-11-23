@@ -35,7 +35,8 @@ export function buildContactMessage(input: ContactMessageInput): { subject: stri
     .filter(Boolean)
     .join(', ');
 
-  const intro = who ? `Soy ${who}.` : 'Te escribo del equipo de selección.';
+  // "Grupo Salud S.A.S." ya termina en punto: no se agrega otro.
+  const intro = who ? `Soy ${who}${who.endsWith('.') ? '' : '.'}` : 'Te escribo del equipo de selección.';
   const interest = role
     ? `Vi tu perfil como ${role} y creo que encaja muy bien con una oportunidad que tenemos${input.location ? ` en ${input.location}` : ''}.`
     : `Vi tu perfil y creo que encaja muy bien con una oportunidad que tenemos${input.location ? ` en ${input.location}` : ''}.`;

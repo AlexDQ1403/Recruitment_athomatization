@@ -7,6 +7,7 @@ import { errorHandler } from './middlewares/errorHandler';
 import { companyAuthMiddleware, AuthenticatedRequest } from './middlewares/companyAuth';
 import { requireRole, requireCompany } from './middlewares/requireRole';
 import { n8nSecret } from './middlewares/n8nSecret';
+import { clientIpFromHeader } from './middlewares/clientIp';
 import { config } from './config';
 import chatRouter from './routes/chat';
 import n8nWebhookRouter from './routes/n8n-webhook';
@@ -18,6 +19,7 @@ import vacancyApplicantsRouter from './routes/vacancy-applicants';
 import dashboardRouter from './routes/dashboard';
 import reportsRouter from './routes/reports';
 import registerRouter from './routes/register';
+import publicVacanciesRouter from './routes/public-vacancies';
 import candidatePortalRouter from './routes/candidate-portal';
 import sessionRouter from './routes/session';
 import companyCandidatesRouter from './routes/company-candidates';
@@ -42,6 +44,8 @@ export const createApp = () => {
   app.use(cors({ origin: config.CORS_ORIGIN, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
   app.use(correlationMiddleware);
+  // La IP real de quien navega (llega a través de Next); ver middlewares/clientIp.ts
+  if (config.CLIENT_IP_HEADER) app.use(clientIpFromHeader);
 
   // Webhook entrante de n8n: límite de tasa propio + secreto compartido
   app.use('/api/n8n-webhook', n8nWebhookLimiter, n8nSecret, n8nWebhookRouter);
@@ -59,6 +63,9 @@ export const createApp = () => {
 
   // Registro público (solo empresas y candidatos pueden crear cuenta)
   app.use('/api/register', registerRouter);
+
+  // Vacante pública (página /apply/{id} que comparte la empresa)
+  app.use('/api/public/vacancies', publicVacanciesRouter);
 
   // Portal del candidato (exige rol 'candidato', sin empresa asociada)
   app.use('/api/me', candidatePortalRouter);

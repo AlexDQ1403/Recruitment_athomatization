@@ -71,7 +71,10 @@ export const LoginForm = () => {
 
       setDone(true);
       // El destino lo decide el rol que acaba de leerse de la BD
-      router.push(user.role === 'candidato' ? '/candidate/dashboard' : '/dashboard');
+      // Un candidato que llegó desde el enlace de una vacante (/apply/{id}) vuelve a esa vacante
+      const next = new URLSearchParams(window.location.search).get('next');
+      const safeNext = next && /^\/candidate\/[\w/?=&-]*$/.test(next) ? next : null;
+      router.push(user.role === 'candidato' ? safeNext ?? '/candidate/dashboard' : '/dashboard');
     } catch (err) {
       const mapped = mapAuthError(err);
       setError(mapped);
