@@ -64,7 +64,7 @@ services:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
       SERPAPI_API_KEY: ${SERPAPI_API_KEY:-}
       # El backend llama a n8n por la red interna
       N8N_WEBHOOK_URL: http://n8n:5678/webhook/procesoReclutamiento
